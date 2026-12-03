@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 from pathlib import Path
 import sys
@@ -14,6 +15,8 @@ from .memory.hub import CollectiveMemoryHub
 from .registry import RepoRegistry
 from .runtime.orchestrator import KratosOrchestrator
 from .safety.hitl import HITLGate
+from .tools.mcp_server import KratosMCPServer
+from .tools.registry import UnifiedToolRegistry
 from .workspace.contract import AgentWorkspace
 
 
@@ -33,8 +36,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="Show disk, RAM profile, and resolved local repository counts")
     sub.add_parser("catalog", help="List all 43 cataloged repositories grouped by architecture plane")
+    sub.add_parser("tools", help="List all 43 callable repository tools and their source modules")
+    sub.add_parser("mcp", help="Start the stdio JSON-RPC MCP server exposing all 43 repo tools + AI actions")
 
-    plan_p = sub.add_parser("plan", help="Run a low-RAM dry-run mission through the 5-plane pipeline")
+    invoke_p = sub.add_parser("invoke", help="Invoke any of the 43 cloned repository tools through HITLGate")
+    invoke_p.add_argument("--tool", required=True, help="Tool name from `kratos-ai tools`")
+    invoke_p.add_argument("--action", default="inspect", help="Action to execute")
+    invoke_p.add_argument("--args", default="{}", help="JSON object of optional tool parameters")
+
+    plan_p = sub.add_parser("plan", help="Run a low-RAM dry-run mission through the 6-plane pipeline")
     plan_p.add_argument("--mission", required=True, help="Mission instruction")
     plan_p.add_argument("--provider", default="dry_run", help="Model provider (dry_run or ollama)")
 
@@ -49,55 +59,64 @@ def main(argv: list[str] | None = None) -> int:
     root = _default_root()
     cfg = _load_config(root, args.config)
     registry = RepoRegistry(root)
+    gate = HITLGate(cfg.safety)
 
     if args.command == "status":
-        out = {
+        print(json.dumps({
             "profile": cfg.budget.profile,
             "simulation_only": cfg.safety.simulation_only,
             "registry": registry.system_summary(),
-        }
-        print(json.dumps(out, indent=2))
+        }, indent=2))
         return 0
 
     if args.command == "catalog":
         grouped = {
-            plane: [{"name": r.name, "group": r.group, "footprint": r.footprint, "caveat": r.caveat} for r in specs]
+            plane: [
+                {
+                    "name": r.name,
+                    "tool_name": r.tool_name,
+                    "group": r.group,
+                    "footprint": r.footprint,
+                    "source_modules": list(r.source_modules),
+                    "caveat": r.caveat,
+                }
+                for r in specs
+            ]
             for plane, specs in catalog_by_plane().items()
         }
         print(json.dumps({"total": len(REPO_CATALOG), "planes": grouped}, indent=2))
+        return 0
+
+    if args.command == "tools":
+        tool_reg = UnifiedToolRegistry(registry, gate, cfg.budget)
+        print(json.dumps({"count": len(REPO_CATALOG), "tools": tool_reg.export_mcp_tools()}, indent=2))
+        return 0
+
+    if args.command == "invoke":
+        tool_reg = UnifiedToolRegistry(registry, gate, cfg.budget)
+        parsed_params = json.loads(args.args)
+        result = tool_reg.invoke(args.tool, action=args.action, params=parsed_params, dry_run=True)
+        print(json.dumps(asdict(result), indent=2))
+        return 0 if result.ok else 2
+
+    if args.command == "mcp":
+        KratosMCPServer(root, Path(args.config) if args.config else None).serve_stdio()
         return 0
 
     workspace = AgentWorkspace(root / cfg.workspace_dir)
     workspace.ensure_layout()
     hub = CollectiveMemoryHub(workspace.memory_dir / "collective.db", cache_limit=cfg.budget.max_memory_cache_items)
     try:
-        gate = HITLGate(cfg.safety)
         if args.command == "plan":
             orch = KratosOrchestrator(cfg, registry, workspace, hub, gate)
             report = orch.run_mission(args.mission, provider=args.provider)
-            print(json.dumps({
-                "mission": report.mission,
-                "provider": report.model_provider,
-                "loaded_skills": report.loaded_skills,
-                "recalled_memories": report.recalled_memories,
-                "coalition_plan": report.coalition_plan,
-                "sim_eval": report.sim_eval,
-                "actuation": report.actuation,
-                "trajectory_id": report.trajectory_id,
-            }, indent=2))
+            print(json.dumps(asdict(report), indent=2))
             return 0
 
         if args.command == "evolve":
             engine = EvolutionEngine(cfg.budget, registry, workspace, hub, gate)
             plan = engine.run_cycle(args.target, dry_run=True)
-            print(json.dumps({
-                "target": plan.target,
-                "selected_repos": plan.selected_repos,
-                "populated_repos": plan.populated_repos,
-                "gate_allowed": plan.gate_allowed,
-                "gate_reason": plan.gate_reason,
-                "crystallized_skill": plan.crystallized_skill,
-            }, indent=2))
+            print(json.dumps(asdict(plan), indent=2))
             return 0
     finally:
         hub.close()

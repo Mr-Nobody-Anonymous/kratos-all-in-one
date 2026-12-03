@@ -18,10 +18,12 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
-      - name: Run CLI smoke checks
+      - name: Run CLI and tool smoke checks
         env:
           PYTHONPATH: src
         run: |
           python -m kratos_ai.cli status
           python -m kratos_ai.cli catalog
-          python -m kratos_ai.cli plan --mission "Survey sector north" --provider dry_run
+          python -m kratos_ai.cli tools
+          python -m kratos_ai.cli invoke --tool hermes_runtime --action inspect
+          python -m kratos_ai.cli plan --mission "Survey drone sector north" --provider dry_run

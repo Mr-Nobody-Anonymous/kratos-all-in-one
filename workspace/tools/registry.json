@@ -1,8 +1,392 @@
 {
+  "count": 43,
   "tools": [
-    {"name": "px4_mavsdk", "adapter": "kratos_ai.embodied.adapters.PX4MavsdkAdapter", "hitl_gated": true},
-    {"name": "ros2_nav", "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter", "hitl_gated": true},
-    {"name": "swarm_strategist", "adapter": "kratos_ai.embodied.adapters.SwarmStrategistAdapter", "hitl_gated": false},
-    {"name": "panopticon_blade", "adapter": "kratos_ai.sim.environments.PanopticonBladeAdapter", "hitl_gated": false}
+    {
+      "name": "px4_autopilot",
+      "repo": "PX4-Autopilot",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.PX4MavsdkAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "make px4_sitl gz_x500"
+    },
+    {
+      "name": "ardupilot_sitl",
+      "repo": "ardupilot",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.ArduPilotAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "Tools/autotest/sim_vehicle.py -v ArduCopter"
+    },
+    {
+      "name": "ardupilot_gazebo_sim",
+      "repo": "ardupilot_gazebo",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.embodied.adapters.ArduPilotAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "gz sim -v4 -r iris_runway.sdf"
+    },
+    {
+      "name": "airsim_sim",
+      "repo": "AirSim",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.embodied.adapters.AirSimAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "PythonClient/multirotor/hello_drone.py"
+    },
+    {
+      "name": "ros2_control_hw",
+      "repo": "ros2_control",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "ros2 control list_controllers"
+    },
+    {
+      "name": "nav2_stack",
+      "repo": "navigation2",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "ros2 launch nav2_bringup navigation_launch.py"
+    },
+    {
+      "name": "linorobot2_amr",
+      "repo": "linorobot2",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "ros2 launch linorobot2_gazebo gazebo.launch.py"
+    },
+    {
+      "name": "rbot_amr_sim",
+      "repo": "rbot",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "ros2 launch rbot simulation.launch.py"
+    },
+    {
+      "name": "mavsdk_drone_agent",
+      "repo": "embodied-drone-agents",
+      "group": "Kratos",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.embodied.adapters.PX4MavsdkAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "python Agent-Drone/main.py"
+    },
+    {
+      "name": "llm_mobile_waypoint_planner",
+      "repo": "LLM-Based-mobile-robot-path-planning",
+      "group": "Kratos",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter",
+      "hitl_gated": true,
+      "entrypoint_hint": "roslaunch turtlebot3_gazebo corridor_01.launch"
+    },
+    {
+      "name": "swarm_strategist_sim",
+      "repo": "multi-agentic-drone",
+      "group": "Kratos",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.embodied.adapters.SwarmStrategistAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python main.py"
+    },
+    {
+      "name": "smart_llm_coalition",
+      "repo": "SMART-LLM",
+      "group": "Kratos",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.embodied.adapters.SwarmStrategistAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python scripts/run_llm.py --floor-plan 1"
+    },
+    {
+      "name": "droneswarm_neural_head",
+      "repo": "DroneSwarmGPT",
+      "group": "Kratos",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.embodied.adapters.SwarmStrategistAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python example.py"
+    },
+    {
+      "name": "msx_hardware_bridge",
+      "repo": "MSx",
+      "group": "Kratos",
+      "plane": "plane_0_control",
+      "adapter": "kratos_ai.embodied.adapters.MSxBridgeStub",
+      "hitl_gated": true,
+      "entrypoint_hint": "docs-only (clone https://github.com/2K-GH/GDx and https://github.com/2K-GH/Jx)"
+    },
+    {
+      "name": "panopticon_blade_env",
+      "repo": "panopticon",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.sim.environments.PanopticonBladeAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python gym/scripts/simple_demo/demo.py"
+    },
+    {
+      "name": "snowglobe_wargame",
+      "repo": "snowglobe",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.sim.environments.WargameAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python examples/haiwire.py"
+    },
+    {
+      "name": "wargames_ai_umpire",
+      "repo": "WargamesAI",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.sim.environments.WargameAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python -m WargamesAI"
+    },
+    {
+      "name": "waragent_conflict_sim",
+      "repo": "WarAgent",
+      "group": "Kratos",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.sim.environments.WargameAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "git checkout -- . && python src/main.py"
+    },
+    {
+      "name": "generative_agents_sim",
+      "repo": "generative_agents",
+      "group": "Kratos",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.memory.hub.CollectiveMemoryHub",
+      "hitl_gated": false,
+      "entrypoint_hint": "python environment/frontend_server/manage.py runserver"
+    },
+    {
+      "name": "ray_cluster",
+      "repo": "ray",
+      "group": "Kratos",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.sim.environments.RayClusterAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "ray start --head"
+    },
+    {
+      "name": "ollama_server",
+      "repo": "ollama",
+      "group": "All-in-One",
+      "plane": "plane_2_models",
+      "adapter": "kratos_ai.models.router.ModelRouter",
+      "hitl_gated": false,
+      "entrypoint_hint": "ollama serve"
+    },
+    {
+      "name": "airllm_low_vram",
+      "repo": "airllm",
+      "group": "All-in-One",
+      "plane": "plane_2_models",
+      "adapter": "kratos_ai.models.router.ModelRouter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python examples/run_airllm.py"
+    },
+    {
+      "name": "kimi_k3_cpu_engine",
+      "repo": "kimi-k3-in-c",
+      "group": "All-in-One",
+      "plane": "plane_2_models",
+      "adapter": "kratos_ai.models.router.ModelRouter",
+      "hitl_gated": false,
+      "entrypoint_hint": "make && ./bin/k3"
+    },
+    {
+      "name": "g4f_proxy",
+      "repo": "gpt4free",
+      "group": "All-in-One",
+      "plane": "plane_2_models",
+      "adapter": "kratos_ai.models.router.ModelRouter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python g4f_cli.py"
+    },
+    {
+      "name": "hermes_runtime",
+      "repo": "hermes-agent",
+      "group": "All-in-One",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "python -m hermes_cli"
+    },
+    {
+      "name": "openhands_canvas",
+      "repo": "OpenHands",
+      "group": "All-in-One",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "npm run start"
+    },
+    {
+      "name": "agent_zero_os",
+      "repo": "agent-zero",
+      "group": "All-in-One",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "python agent.py"
+    },
+    {
+      "name": "aider_coder",
+      "repo": "aider",
+      "group": "All-in-One",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": true,
+      "entrypoint_hint": "python -m aider"
+    },
+    {
+      "name": "ouroboros_constitution",
+      "repo": "ouroboros",
+      "group": "All-in-One",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.safety.hitl.HITLGate",
+      "hitl_gated": true,
+      "entrypoint_hint": "python launcher.py"
+    },
+    {
+      "name": "superpowers_workflow",
+      "repo": "superpowers",
+      "group": "All-in-One",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "read skills/ for workflow discipline"
+    },
+    {
+      "name": "devika_prototype",
+      "repo": "devika",
+      "group": "All-in-One",
+      "plane": "plane_3_runtime_embodied",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "python devika.py"
+    },
+    {
+      "name": "superagi_runner",
+      "repo": "SuperAGI",
+      "group": "All-in-One",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+      "hitl_gated": false,
+      "entrypoint_hint": "python cli2.py"
+    },
+    {
+      "name": "evoagentx_workflow",
+      "repo": "EvoAgentX",
+      "group": "All-in-One",
+      "plane": "plane_4_orchestration",
+      "adapter": "kratos_ai.safety.hitl.HITLGate",
+      "hitl_gated": false,
+      "entrypoint_hint": "python examples/workflow_demo.py"
+    },
+    {
+      "name": "a_evolve_workspace",
+      "repo": "a-evolve",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.workspace.contract.AgentWorkspace",
+      "hitl_gated": true,
+      "entrypoint_hint": "python -c 'import agent_evolve as ae'"
+    },
+    {
+      "name": "ultron_hub",
+      "repo": "ultron",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.memory.hub.CollectiveMemoryHub",
+      "hitl_gated": false,
+      "entrypoint_hint": "python -m ultron.cli"
+    },
+    {
+      "name": "voyager_skill_library",
+      "repo": "voyager",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.memory.hub.CollectiveMemoryHub",
+      "hitl_gated": false,
+      "entrypoint_hint": "python -c 'from voyager import Voyager'"
+    },
+    {
+      "name": "evolver_gep",
+      "repo": "evolver",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": true,
+      "entrypoint_hint": "node index.js"
+    },
+    {
+      "name": "textgrad_optimizer",
+      "repo": "textgrad",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": false,
+      "entrypoint_hint": "python -c 'import textgrad as tg'"
+    },
+    {
+      "name": "openevolve_code_search",
+      "repo": "openevolve",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": true,
+      "entrypoint_hint": "python openevolve-run.py <program> <evaluator>"
+    },
+    {
+      "name": "sia_self_improver",
+      "repo": "sia",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": true,
+      "entrypoint_hint": "sia run --task gpqa --max_gen 5 --sandbox docker"
+    },
+    {
+      "name": "sica_self_editor",
+      "repo": "self_improving_coding_agent",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": true,
+      "entrypoint_hint": "python runner.py --iterations 5"
+    },
+    {
+      "name": "intercode_sandbox",
+      "repo": "intercode",
+      "group": "All-in-One",
+      "plane": "plane_1_simulation",
+      "adapter": "kratos_ai.sim.environments.IntercodeSandboxAdapter",
+      "hitl_gated": false,
+      "entrypoint_hint": "python run_demo.py"
+    },
+    {
+      "name": "deep_neuroevolution_trainer",
+      "repo": "deep-neuroevolution",
+      "group": "All-in-One",
+      "plane": "plane_5_evolution_memory",
+      "adapter": "kratos_ai.evolution.engine.EvolutionEngine",
+      "hitl_gated": true,
+      "entrypoint_hint": "python -m es_distributed.main"
+    }
   ]
 }
