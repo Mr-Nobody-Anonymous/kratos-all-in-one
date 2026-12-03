@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kratos-all-in-one"
+version = "0.1.0"
+description = "Low-RAM, five-plane embodied multi-agent AI architecture uniting Kratos robotics/simulation stacks with All-in-One agent runtimes and self-evolution frameworks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+inference = ["httpx>=0.27"]
+embodied = ["mavsdk>=2.0", "pymavlink>=2.4"]
+neural = ["torch>=2.2", "timm>=0.9", "transformers>=4.40"]
+sim = ["gymnasium>=0.29", "numpy>=1.26"]
+distributed = ["ray>=2.9"]
+evolution = ["textgrad>=0.1", "openevolve>=0.1"]
+
+[project.scripts]
+kratos-ai = "kratos_ai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

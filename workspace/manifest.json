@@ -1,0 +1,7 @@
+{
+  "name": "kratos-all-in-one-workspace",
+  "contract_version": "a-evolve-v2-compatible",
+  "entrypoint": "kratos_ai.runtime.orchestrator.KratosOrchestrator",
+  "evolvable_layers": ["prompts", "skills", "memory"],
+  "constitution": "../BIBLE.md"
+}

@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {"name": "px4_mavsdk", "adapter": "kratos_ai.embodied.adapters.PX4MavsdkAdapter", "hitl_gated": true},
+    {"name": "ros2_nav", "adapter": "kratos_ai.embodied.adapters.Ros2NavAdapter", "hitl_gated": true},
+    {"name": "swarm_strategist", "adapter": "kratos_ai.embodied.adapters.SwarmStrategistAdapter", "hitl_gated": false},
+    {"name": "panopticon_blade", "adapter": "kratos_ai.sim.environments.PanopticonBladeAdapter", "hitl_gated": false}
+  ]
+}

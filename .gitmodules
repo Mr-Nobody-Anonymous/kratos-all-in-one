@@ -1,0 +1,9 @@
+[submodule "external/Kratos"]
+	path = external/Kratos
+	url = https://github.com/Mr-Nobody-Anonymous/Kratos.git
+	branch = main
+
+[submodule "external/All-in-One"]
+	path = external/All-in-One
+	url = https://github.com/Mr-Nobody-Anonymous/All-in-One.git
+	branch = main

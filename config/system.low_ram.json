@@ -1,0 +1,28 @@
+{
+  "profile": "low_ram_16gb",
+  "resource_budget": {
+    "max_concurrent_models": 1,
+    "max_concurrent_simulators": 1,
+    "max_memory_cache_items": 256,
+    "max_trajectory_steps": 64,
+    "prefer_subprocess_isolation": true,
+    "lazy_import_heavy_deps": true,
+    "allow_unofficial_providers": false
+  },
+  "model_plane": {
+    "primary_provider": "ollama",
+    "ollama_base_url": "http://127.0.0.1:11434/v1",
+    "default_model": "qwen2.5:7b",
+    "low_vram_fallback": "airllm",
+    "cpu_fallback": "kimi-k3-in-c"
+  },
+  "safety": {
+    "simulation_only": true,
+    "require_hitl_for_kinetic": true,
+    "require_hitl_for_self_modify": true,
+    "max_velocity_mps": 2.0,
+    "max_altitude_delta_m": 3.0,
+    "max_position_step_m": 25.0
+  },
+  "workspace_dir": "workspace"
+}

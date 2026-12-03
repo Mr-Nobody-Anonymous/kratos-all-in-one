@@ -1,0 +1,80 @@
+"""Plane 5 offline self-evolution coordinator across prompts, code, skills, and policy weights."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from ..config import ResourceBudget
+from ..memory.hub import CollectiveMemoryHub
+from ..registry import RepoRegistry
+from ..safety.hitl import HITLGate
+from ..workspace.contract import AgentWorkspace
+
+EvolutionTarget = Literal["prompts", "code", "skills", "harness_weights", "policy_weights"]
+
+TARGET_BACKENDS: dict[EvolutionTarget, tuple[str, ...]] = {
+    "prompts": ("textgrad", "EvoAgentX"),
+    "code": ("openevolve", "self_improving_coding_agent", "intercode"),
+    "skills": ("ultron", "voyager", "evolver", "a-evolve"),
+    "harness_weights": ("sia", "ultron"),
+    "policy_weights": ("deep-neuroevolution", "ray", "DroneSwarmGPT"),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class EvolutionPlan:
+    """Sequential low-RAM evolution cycle plan."""
+
+    target: EvolutionTarget
+    selected_repos: tuple[str, ...]
+    populated_repos: dict[str, bool]
+    gate_allowed: bool
+    gate_reason: str
+    crystallized_skill: str | None
+
+
+class EvolutionEngine:
+    """Coordinates one offline evolution target at a time to stay inside 16 GB RAM."""
+
+    def __init__(
+        self,
+        budget: ResourceBudget,
+        registry: RepoRegistry,
+        workspace: AgentWorkspace,
+        memory_hub: CollectiveMemoryHub,
+        gate: HITLGate,
+    ) -> None:
+        self.budget = budget
+        self.registry = registry
+        self.workspace = workspace
+        self.memory_hub = memory_hub
+        self.gate = gate
+
+    def run_cycle(self, target: EvolutionTarget, dry_run: bool = True) -> EvolutionPlan:
+        if target not in TARGET_BACKENDS:
+            raise ValueError(f"Unsupported evolution target: {target}")
+        repos = TARGET_BACKENDS[target]
+        populated = {name: self.registry.resolve(name).populated for name in repos}
+
+        action_name = "update_weights" if "weights" in target else "mutate_skill"
+        decision = self.gate.evaluate(action_name, {"target": target, "dry_run": dry_run})
+
+        crystallized: str | None = None
+        if decision.allowed and target == "skills":
+            crystallized = self.memory_hub.crystallize_skill_from_memories(kind="pattern", min_hits=1, skill_name="mission_loop")
+            if crystallized:
+                self.workspace.write_skill(
+                    name=crystallized,
+                    description="Auto-crystallized workflow from collective trajectory patterns.",
+                    body="1. Recall FTS5 memories.\n2. Form drone/robot coalition.\n3. Validate in sim before HITL actuation.",
+                )
+
+        return EvolutionPlan(
+            target=target,
+            selected_repos=repos,
+            populated_repos=populated,
+            gate_allowed=decision.allowed,
+            gate_reason=decision.reason,
+            crystallized_skill=crystallized,
+        )
