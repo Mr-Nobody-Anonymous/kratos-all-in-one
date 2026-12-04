@@ -1,31 +1,68 @@
-# kratos-all-in-one
+# kratos-all-in-one: Self-Evolving AI Meets Autonomous Command and Control
 
-Self-contained, low-RAM six-plane embodied multi-agent AI system integrating all 43 cloned repositories from [Kratos](https://github.com/Mr-Nobody-Anonymous/Kratos) (`kratos/<repo>`, 20 repositories) and [All-in-One](https://github.com/Mr-Nobody-Anonymous/All-in-One) (`all-in-one/<repo>`, 23 repositories) directly inside this repository.
+`kratos-all-in-one` (`kratos-ai`) unites the two halves of an autonomous AI system inside one self-contained repository:
 
-Each repository can also be installed and run separately via `Kratos` (`kratos-embodied`) and `All-in-One` (`all-in-one-ai`).
+- **The brain (`all-in-one/`, 23 repositories from [All-in-One](https://github.com/Mr-Nobody-Anonymous/All-in-One))**: Local and low-VRAM model serving, persistent agent orchestration, sandboxed code execution, FTS5 collective memory, skill crystallization, and automated prompt/code/weight evolution.
+- **The body and tactical world (`kratos/`, 20 repositories from [Kratos](https://github.com/Mr-Nobody-Anonymous/Kratos))**: Multi-domain operational wargaming and simulation (inspired by Lattice/Gotham-style mission coordination), drone swarm tasking, PX4/ArduPilot flight control, and ROS 2 autonomous ground navigation.
 
-## Architecture (six decoupled planes)
+Every one of the 43 cloned repositories is tracked directly inside this repository (`kratos/<repo>` and `all-in-one/<repo>`) and exposed through a unified CLI, OpenAI function schema, and stdio MCP server.
 
-| Plane | Responsibility | Primary entrypoints in `src/kratos_ai` |
-|---|---|---|
-| `plane_0_control` | Deterministic flight, rover, and hardware actuation | `embodied/adapters.py`, `safety/hitl.py` |
-| `plane_1_simulation` | 3D physics, Gymnasium wargames, and Docker code evals | `sim/environments.py` |
-| `plane_2_models` | OpenAI-compatible local and low-VRAM model serving | `models/router.py` |
-| `plane_3_runtime_embodied` | Drone, ground robot, swarm, OS, and coding tool workers | `embodied/adapters.py`, `tools/registry.py` |
-| `plane_4_orchestration` | Persistent agent loop, DAGs, cluster compute, and HITL gates | `runtime/orchestrator.py`, `tools/mcp_server.py` |
-| `plane_5_evolution_memory` | Filesystem workspace contract, FTS5 hubs, and sequential optimizers | `workspace/contract.py`, `memory/hub.py`, `evolution/engine.py` |
+## Six-plane architecture
+
+```
++------------------------------------------------------------------------+
+| PLANE 5: COLLECTIVE MEMORY & SELF-EVOLUTION                            |
+| a-evolve (AgentWorkspace) | ultron (Memory/Skill/Trajectory Hubs)      |
+| voyager | evolver (GEP genes) | textgrad | openevolve | sia            |
+| self_improving_coding_agent | deep-neuroevolution | generative_agents  |
++-----------------------------------^------------------------------------+
+                                    | Trajectories & evolved workspace
++-----------------------------------v------------------------------------+
+| PLANE 4: ORCHESTRATION, CONSTITUTIONAL GOVERNANCE & CLUSTER COMPUTE    |
+| hermes-agent | EvoAgentX (DAG + HITL) | ouroboros (BIBLE.md)           |
+| superpowers | SuperAGI | ray                                           |
++-----------------------------------^------------------------------------+
+                                    | MCP / RPC / HITLGate
++------------------------+----------+-------------------+----------------+
+| PLANE 2: MODELS        | PLANE 3: EMBODIED & OS TOOLS | PLANE 1: SIMS  |
+| ollama (primary)       | embodied-drone-agents        | AirSim         |
+| airllm (4-12 GB VRAM)  | multi-agentic-drone          | ardupilot_gz   |
+| kimi-k3-in-c (CPU C99) | SMART-LLM | DroneSwarmGPT    | rbot | BLADE   |
+| gpt4free (dev-only)    | LLM-Based-mobile-robot-pp    | snowglobe      |
+|                        | OpenHands | agent-zero       | WargamesAI     |
+|                        | aider | devika               | WarAgent       |
+|                        |                              | intercode      |
++------------------------+------------------------------+----------------+
+                                    | MAVLink / DDS / ROS 2
++-----------------------------------v------------------------------------+
+| PLANE 0: DETERMINISTIC AUTOPILOTS & HARDWARE CONTROL                   |
+| PX4-Autopilot | ardupilot | navigation2 | ros2_control | linorobot2    |
+| MSx (architecture docs for external 2K-GH/GDx and 2K-GH/Jx firmware)   |
++------------------------------------------------------------------------+
+```
+
+## Mission execution loop
+
+When you run `kratos-ai plan --mission "..."`, `KratosOrchestrator` executes a bounded loop designed for 16 GB RAM hosts:
+
+1. **Recall**: Queries SQLite FTS5 (`CollectiveMemoryHub`) and loads active `AgentWorkspace` prompts and `SKILL.md` playbooks.
+2. **Tool selection**: Matches mission intent to relevant tools across both `kratos/` and `all-in-one/` via `UnifiedToolRegistry`.
+3. **Model routing**: Dispatches through `ModelRouter` (`dry_run`, `ollama`, or subprocess-isolated `airllm` / `kimi-k3-in-c`) with `max_concurrent_models: 1`.
+4. **Coalition and simulation check**: Plans drone/robot roles (`SwarmStrategistAdapter`) and checks readiness in `panopticon.BLADE` before touching actuators.
+5. **HITL safety gate**: Passes physical or self-modifying commands through `HITLGate` (`PRE_EXECUTION` approval + motion clamping) defined in `BIBLE.md` and `config/system.low_ram.json`.
+6. **Trajectory and evolution**: Appends the run to `episodic.jsonl`, updates strategy genes, and feeds sequential offline cycles (`kratos-ai evolve --target skills`).
 
 ## Install and run
 
 ```bash
 git clone https://github.com/Mr-Nobody-Anonymous/kratos-all-in-one.git
 cd kratos-all-in-one
-pip install --no-deps -e .    # or run ./install.sh / ./install.ps1
+pip install --no-deps -e .    # or ./install.sh / ./install.ps1
 
 # Run unit tests (pure Python 3.10+ stdlib)
 python -m unittest discover -s tests -v
 
-# Inspect resolved repos and all 43 callable tools
+# Check resolved repository paths and list all 43 callable tools
 kratos-ai status
 kratos-ai tools
 
@@ -33,15 +70,15 @@ kratos-ai tools
 kratos-ai invoke --tool hermes_runtime --action inspect
 kratos-ai invoke --tool panopticon_blade_env --action inspect
 
-# Run a 6-plane mission and sequential evolution cycle
+# Run the 6-plane orchestrator and offline skill crystallization
 kratos-ai plan --mission "Recon northern drone sector" --provider dry_run
 kratos-ai evolve --target skills
 
-# Start the stdio MCP server (43 repo tools + 3 AI orchestrator actions)
+# Start the stdio MCP server (43 repo tools + 3 orchestrator tools)
 kratos-ai mcp
 ```
 
-To clone on a low-disk machine without materializing all 2.67 GB of source trees locally:
+To clone on a low-disk machine without materializing all 2.67 GB of upstream source trees locally:
 
 ```bash
 git clone --filter=blob:none --sparse https://github.com/Mr-Nobody-Anonymous/kratos-all-in-one.git
@@ -49,7 +86,7 @@ cd kratos-all-in-one
 git sparse-checkout set src tests config workspace .github pyproject.toml README.md BIBLE.md install.ps1 install.sh
 ```
 
-## All 43 included repositories as tools and AI components
+## All 43 integrated repositories
 
 ### Kratos repositories under `kratos/` (20)
 
