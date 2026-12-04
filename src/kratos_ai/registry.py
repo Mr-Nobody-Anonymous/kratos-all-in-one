@@ -1,4 +1,4 @@
-"""Local path resolver and health inspector for Kratos and All-in-One clones."""
+"""Local path resolver and health inspector for Kratos and All-in-One repositories."""
 
 from __future__ import annotations
 
@@ -26,23 +26,25 @@ class RepoRegistry:
 
     Resolution order per group:
     1. Explicit environment variable (`KRATOS_ROOT` or `ALL_IN_ONE_ROOT`)
-    2. Initialized submodule inside `external/<Group>/<repo>`
-    3. Existing local Desktop clones (`~/Desktop/Kratos` and `~/Desktop/All in one`)
+    2. Inline bundled directories (`kratos/<repo>` or `all-in-one/<repo>`)
+    3. Submodule directories (`external/<Group>/<repo>`)
+    4. Existing local Desktop clones (`~/Desktop/Kratos` and `~/Desktop/All in one`)
     """
 
     def __init__(self, project_root: Path | None = None) -> None:
         self.project_root = (project_root or Path(__file__).resolve().parents[2]).resolve()
         home = Path.home()
         self.roots: dict[SourceGroup, list[tuple[str, Path]]] = {
-            "Kratos": self._candidate_roots("KRATOS_ROOT", "Kratos", home / "Desktop" / "Kratos"),
-            "All-in-One": self._candidate_roots("ALL_IN_ONE_ROOT", "All-in-One", home / "Desktop" / "All in one"),
+            "Kratos": self._candidate_roots("KRATOS_ROOT", "kratos", "Kratos", home / "Desktop" / "Kratos"),
+            "All-in-One": self._candidate_roots("ALL_IN_ONE_ROOT", "all-in-one", "All-in-One", home / "Desktop" / "All in one"),
         }
 
-    def _candidate_roots(self, env_key: str, external_name: str, desktop_fallback: Path) -> list[tuple[str, Path]]:
+    def _candidate_roots(self, env_key: str, inline_name: str, external_name: str, desktop_fallback: Path) -> list[tuple[str, Path]]:
         candidates: list[tuple[str, Path]] = []
         env_val = os.environ.get(env_key)
         if env_val:
             candidates.append(("env", Path(env_val)))
+        candidates.append(("inline", self.project_root / inline_name))
         candidates.append(("submodule", self.project_root / "external" / external_name))
         candidates.append(("desktop", desktop_fallback))
         return candidates

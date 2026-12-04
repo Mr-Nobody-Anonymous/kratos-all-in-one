@@ -1,6 +1,8 @@
 # kratos-all-in-one
 
-Low-RAM, six-plane embodied multi-agent AI system integrating all 43 cloned repositories from [Kratos](https://github.com/Mr-Nobody-Anonymous/Kratos) (20 repositories) and [All-in-One](https://github.com/Mr-Nobody-Anonymous/All-in-One) (23 repositories). Every repository is exposed both as a structured callable tool (CLI + OpenAI function schema + stdio MCP server) and as a role inside the six-plane AI runtime and self-evolution loop.
+Self-contained, low-RAM six-plane embodied multi-agent AI system integrating all 43 cloned repositories from [Kratos](https://github.com/Mr-Nobody-Anonymous/Kratos) (`kratos/<repo>`, 20 repositories) and [All-in-One](https://github.com/Mr-Nobody-Anonymous/All-in-One) (`all-in-one/<repo>`, 23 repositories) directly inside this repository.
+
+Each repository can also be installed and run separately via `Kratos` (`kratos-embodied`) and `All-in-One` (`all-in-one-ai`).
 
 ## Architecture (six decoupled planes)
 
@@ -13,9 +15,43 @@ Low-RAM, six-plane embodied multi-agent AI system integrating all 43 cloned repo
 | `plane_4_orchestration` | Persistent agent loop, DAGs, cluster compute, and HITL gates | `runtime/orchestrator.py`, `tools/mcp_server.py` |
 | `plane_5_evolution_memory` | Filesystem workspace contract, FTS5 hubs, and sequential optimizers | `workspace/contract.py`, `memory/hub.py`, `evolution/engine.py` |
 
-## All 43 cloned source repositories as tools and AI components
+## Install and run
 
-### Kratos repositories (20)
+```bash
+git clone https://github.com/Mr-Nobody-Anonymous/kratos-all-in-one.git
+cd kratos-all-in-one
+pip install --no-deps -e .    # or run ./install.sh / ./install.ps1
+
+# Run unit tests (pure Python 3.10+ stdlib)
+python -m unittest discover -s tests -v
+
+# Inspect resolved repos and all 43 callable tools
+kratos-ai status
+kratos-ai tools
+
+# Invoke any cloned repository as a safety-gated tool
+kratos-ai invoke --tool hermes_runtime --action inspect
+kratos-ai invoke --tool panopticon_blade_env --action inspect
+
+# Run a 6-plane mission and sequential evolution cycle
+kratos-ai plan --mission "Recon northern drone sector" --provider dry_run
+kratos-ai evolve --target skills
+
+# Start the stdio MCP server (43 repo tools + 3 AI orchestrator actions)
+kratos-ai mcp
+```
+
+To clone on a low-disk machine without materializing all 2.67 GB of source trees locally:
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/Mr-Nobody-Anonymous/kratos-all-in-one.git
+cd kratos-all-in-one
+git sparse-checkout set src tests config workspace .github pyproject.toml README.md BIBLE.md install.ps1 install.sh
+```
+
+## All 43 included repositories as tools and AI components
+
+### Kratos repositories under `kratos/` (20)
 
 | Cloned repository | Tool name | AI plane | Source code modules used | Role in unified system |
 |---|---|---|---|---|
@@ -40,7 +76,7 @@ Low-RAM, six-plane embodied multi-agent AI system integrating all 43 cloned repo
 | [generative_agents](https://github.com/joonspk-research/generative_agents) | `generative_agents_sim` | `plane_5_evolution_memory` | `environment/frontend_server/manage.py`, `environment/frontend_server/static_dirs`, `environment/frontend_server/storage` | Smallville town simulation frontend and memory/reflection/planning architecture (Local Desktop clone missing reverie/ backend; environment/ present.) |
 | [ray](https://github.com/ray-project/ray) | `ray_cluster` | `plane_4_orchestration` | `python/ray`, `cpp`, `doc`, `docker` | Distributed Core, Data, Train, Tune, RLlib, and Serve compute runtime (Local Desktop clone partial; install ray wheel or re-clone cleanly.) |
 
-### All-in-One repositories (23)
+### All-in-One repositories under `all-in-one/` (23)
 
 | Cloned repository | Tool name | AI plane | Source code modules used | Role in unified system |
 |---|---|---|---|---|
@@ -67,34 +103,3 @@ Low-RAM, six-plane embodied multi-agent AI system integrating all 43 cloned repo
 | [self_improving_coding_agent](https://github.com/MaximeRobeyns/self_improving_coding_agent) | `sica_self_editor` | `plane_5_evolution_memory` | `runner.py`, `base_agent`, `benchmark_data`, `sandbox`, `scripts` | Dockerized iterative coding agent (runner.py, base_agent, sandbox) evaluating and editing itself |
 | [intercode](https://github.com/princeton-nlp/intercode) | `intercode_sandbox` | `plane_1_simulation` | `intercode`, `data`, `docker`, `experiments`, `run_demo.py` | Dockerized interactive Bash/SQL/Python code evaluation benchmark environment |
 | [deep-neuroevolution](https://github.com/uber-research/deep-neuroevolution) | `deep_neuroevolution_trainer` | `plane_5_evolution_memory` | `es_distributed`, `gpu_implementation`, `configurations`, `visual_inspector`, `scripts` | Distributed Evolution Strategies and DeepGA for training neural RL policies |
-
-## Low-RAM safeguards (16 GB hosts)
-
-- Zero heavy frameworks (`torch`, `transformers`, `ray`, `rclpy`, `mavsdk`) load at startup; adapters resolve lazily.
-- `config/system.low_ram.json` enforces `max_concurrent_models=1`, `max_concurrent_simulators=1`, `max_memory_cache_items=256`, and sequential offline evolution cycles.
-- `RepoRegistry` resolves repos from `KRATOS_ROOT` / `ALL_IN_ONE_ROOT`, `external/Kratos` and `external/All-in-One`, or your existing Desktop clones without duplicating 7+ GB on disk.
-- `HITLGate` enforces `PRE_EXECUTION` approval and numeric motion clamping before kinetic actuation or self-modification.
-
-## Usage as an AI and as a Tool / MCP server
-
-```bash
-# Run unit tests (pure Python 3.10+ stdlib)
-PYTHONPATH=src python -m unittest discover -s tests -v
-
-# Inspect resolved repos and all 43 callable tools
-PYTHONPATH=src python -m kratos_ai.cli status
-PYTHONPATH=src python -m kratos_ai.cli tools
-
-# Invoke any cloned repository as a safety-gated tool
-PYTHONPATH=src python -m kratos_ai.cli invoke --tool hermes_runtime --action inspect
-PYTHONPATH=src python -m kratos_ai.cli invoke --tool panopticon_blade_env --action inspect
-
-# Run a 6-plane mission through recall -> tool dispatch -> coalition -> sim -> HITL -> trajectory
-PYTHONPATH=src python -m kratos_ai.cli plan --mission "Recon northern drone sector" --provider dry_run
-
-# Run one sequential offline evolution cycle
-PYTHONPATH=src python -m kratos_ai.cli evolve --target skills
-
-# Start the stdio MCP server (exposes all 43 repo tools + 3 AI orchestrator actions)
-PYTHONPATH=src python -m kratos_ai.cli mcp
-```
