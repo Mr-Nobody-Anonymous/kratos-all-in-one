@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from ..c2 import GridThreatPlanner, MavsdkSkillCatalog, PanopticonCOPParser, SmartLLMCoalitionPlanner
 from ..config import SystemConfig
 from ..embodied.adapters import PX4MavsdkAdapter, Ros2NavAdapter, SwarmStrategistAdapter
+from ..knowledge import KnowledgeSeeder
 from ..memory.hub import CollectiveMemoryHub, MemoryRecord, StrategyGene
 from ..models.router import ModelRouter
 from ..registry import RepoRegistry
@@ -55,16 +57,27 @@ class KratosOrchestrator:
         self.swarm = SwarmStrategistAdapter(registry)
         self.panopticon = PanopticonBladeAdapter(registry)
         self.ray = RayClusterAdapter(registry, config.budget)
+        self.cop_parser = PanopticonCOPParser()
+        self.smart_llm = SmartLLMCoalitionPlanner()
+        self.mavsdk_catalog = MavsdkSkillCatalog()
+        self.seeder = KnowledgeSeeder(registry)
 
     def run_mission(
         self,
         mission: str,
         drones: list[dict[str, Any]] | None = None,
         provider: str = "dry_run",
+        scenario: str = "default_scenario",
     ) -> MissionReport:
-        drones = drones or [{"id": "drone-1", "battery": 85.0}, {"id": "drone-2", "battery": 20.0}]
-        system_prompt = self.workspace.load_system_prompt()
+        drones = drones or [
+            {"id": "drone-1", "battery": 85.0, "x": 10.0, "y": 10.0, "target_x": 31.0, "target_y": 29.0},
+            {"id": "drone-2", "battery": 20.0, "x": 12.0, "y": 14.0, "target_x": 45.0, "target_y": 40.0},
+        ]
         skills = self.workspace.load_skills()
+        if not skills:
+            self.seeder.seed(self.memory_hub, self.workspace)
+            skills = self.workspace.load_skills()
+        system_prompt = self.workspace.load_system_prompt()
         recalled = self.memory_hub.recall(mission, limit=5)
 
         selected_tools = self.tool_registry.select_for_mission(mission)
@@ -79,7 +92,15 @@ class KratosOrchestrator:
             provider=provider,
         )
         coalition = self.swarm.plan_coalition(goal=mission, drones=drones)
-        sim_eval = self.panopticon.run_dry_episode("default_scenario")
+        threat_assessment = GridThreatPlanner.assess(drones=drones)
+        smart_team = self.smart_llm.allocate_coalition(mission, self.registry.resolve("SMART-LLM").local_path)
+        mavsdk_skills = [s["skill"] for s in self.mavsdk_catalog.extract(self.registry.resolve("embodied-drone-agents").local_path)]
+        coalition["threat_assessment"] = threat_assessment
+        coalition["smart_llm_team"] = smart_team
+        coalition["mavsdk_skills"] = mavsdk_skills
+
+        sim_eval = self.panopticon.run_dry_episode(scenario)
+        cop = self.cop_parser.parse(self.registry.resolve("panopticon").local_path, scenario=scenario)
         actuation = self.px4.dispatch("takeoff", {"altitude_delta_m": 2.5, "velocity_mps": 1.5})
 
         payload = {
@@ -124,7 +145,17 @@ class KratosOrchestrator:
             selected_tools=selected_tools,
             tool_dispatches=tool_dispatches,
             coalition_plan=coalition,
-            sim_eval={"environment": sim_eval.environment, "score": sim_eval.score, "summary": sim_eval.summary},
+            sim_eval={
+                "environment": sim_eval.environment,
+                "score": sim_eval.score,
+                "summary": sim_eval.summary,
+                "panopticon_cop": {
+                    "loaded": cop.get("loaded", False),
+                    "scenario_name": cop.get("scenario_name"),
+                    "counts": cop.get("counts", {}),
+                    "blade_actions_sample": cop.get("blade_actions_sample", []),
+                },
+            },
             actuation={"executed": actuation.executed, "simulated": actuation.simulated, "details": actuation.details},
             trajectory_id=traj_id,
         )

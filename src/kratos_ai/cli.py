@@ -8,9 +8,11 @@ import json
 from pathlib import Path
 import sys
 
+from .c2 import PanopticonCOPParser
 from .catalog import REPO_CATALOG, catalog_by_plane
 from .config import SystemConfig
 from .evolution.engine import EvolutionEngine
+from .knowledge import KnowledgeSeeder
 from .memory.hub import CollectiveMemoryHub
 from .registry import RepoRegistry
 from .runtime.orchestrator import KratosOrchestrator
@@ -37,7 +39,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("status", help="Show disk, RAM profile, and resolved local repository counts")
     sub.add_parser("catalog", help="List all 43 cataloged repositories grouped by architecture plane")
     sub.add_parser("tools", help="List all 43 callable repository tools and their source modules")
+    sub.add_parser("bootstrap", help="Seed CollectiveMemoryHub & workspace from superpowers, voyager, ouroboros, and ultron")
     sub.add_parser("mcp", help="Start the stdio JSON-RPC MCP server exposing all 43 repo tools + AI actions")
+
+    cop_p = sub.add_parser("cop", help="Build a Panopticon BLADE Common Operating Picture")
+    cop_p.add_argument("--scenario", default="default_scenario", help="Panopticon scenario name")
 
     invoke_p = sub.add_parser("invoke", help="Invoke any of the 43 cloned repository tools through HITLGate")
     invoke_p.add_argument("--tool", required=True, help="Tool name from `kratos-ai tools`")
@@ -99,6 +105,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(asdict(result), indent=2))
         return 0 if result.ok else 2
 
+    if args.command == "cop":
+        print(json.dumps(PanopticonCOPParser().parse(registry.resolve("panopticon").local_path, scenario=args.scenario), indent=2))
+        return 0
+
     if args.command == "mcp":
         KratosMCPServer(root, Path(args.config) if args.config else None).serve_stdio()
         return 0
@@ -107,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
     workspace.ensure_layout()
     hub = CollectiveMemoryHub(workspace.memory_dir / "collective.db", cache_limit=cfg.budget.max_memory_cache_items)
     try:
+        if args.command == "bootstrap":
+            print(json.dumps(KnowledgeSeeder(registry).seed(hub, workspace), indent=2))
+            return 0
+
         if args.command == "plan":
             orch = KratosOrchestrator(cfg, registry, workspace, hub, gate)
             report = orch.run_mission(args.mission, provider=args.provider)

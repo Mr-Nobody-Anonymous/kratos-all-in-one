@@ -55,6 +55,8 @@ class TestKratosAllInOne(unittest.TestCase):
                 self.assertFalse(res.ok)
             else:
                 self.assertTrue(res.ok, msg=f"{spec.tool_name} failed: {res.gate_reason}")
+                self.assertIn("assets", res.payload)
+                self.assertIn("inspector", res.payload["assets"])
 
         # Verify live invocation enforces HITL gates on both kinetic and self-modifying tools
         live_reg = UnifiedToolRegistry(
@@ -86,7 +88,7 @@ class TestKratosAllInOne(unittest.TestCase):
         listed = server.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         self.assertIsNotNone(listed)
         tools = listed["result"]["tools"]
-        self.assertEqual(len(tools), 46)  # 43 repo tools + 3 orchestrator tools
+        self.assertEqual(len(tools), 48)  # 43 repo tools + 5 orchestrator/C2/knowledge tools
 
         called = server.handle_request({
             "jsonrpc": "2.0",
@@ -95,6 +97,14 @@ class TestKratosAllInOne(unittest.TestCase):
             "params": {"name": "hermes_runtime", "arguments": {"action": "inspect", "dry_run": True}},
         })
         self.assertIn("hermes-agent", called["result"]["content"][0]["text"])
+
+        cop_resp = server.handle_request({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "kratos_build_cop", "arguments": {"scenario": "default_scenario"}},
+        })
+        self.assertIn("panopticon", str(cop_resp["result"]["content"][0]["text"]).lower())
 
     def test_end_to_end_mission_and_skill_crystallization(self) -> None:
         cfg = SystemConfig.from_file(ROOT / "config" / "system.low_ram.json")
@@ -116,6 +126,12 @@ class TestKratosAllInOne(unittest.TestCase):
                 self.assertGreaterEqual(len(report.tool_dispatches), 5)
                 self.assertGreaterEqual(report.trajectory_id, 1)
                 self.assertTrue(report.actuation["executed"])
+                self.assertIn("threat_assessment", report.coalition_plan)
+                self.assertIn("smart_llm_team", report.coalition_plan)
+                if registry.resolve("panopticon").populated:
+                    self.assertTrue(report.sim_eval["panopticon_cop"]["loaded"])
+                if registry.resolve("SMART-LLM").populated:
+                    self.assertTrue(report.coalition_plan["smart_llm_team"]["loaded_from_repo"])
 
                 recalled = hub.recall("battery sector")
                 self.assertGreaterEqual(len(recalled), 1)
@@ -125,6 +141,7 @@ class TestKratosAllInOne(unittest.TestCase):
                 self.assertTrue(plan.gate_allowed)
                 self.assertEqual(plan.crystallized_skill, "mission_loop")
                 self.assertTrue((ws.skills_dir / "mission_loop" / "SKILL.md").is_file())
+                self.assertIn("ultron", plan.inspected_assets)
             finally:
                 hub.close()
 

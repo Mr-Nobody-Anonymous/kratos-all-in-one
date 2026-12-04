@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
+from ..c2 import KratosAssetInspector
 from ..config import ResourceBudget
+from ..knowledge import AllInOneAssetInspector
 from ..memory.hub import CollectiveMemoryHub
 from ..registry import RepoRegistry
 from ..safety.hitl import HITLGate
@@ -16,8 +18,8 @@ EvolutionTarget = Literal["prompts", "code", "skills", "harness_weights", "polic
 TARGET_BACKENDS: dict[EvolutionTarget, tuple[str, ...]] = {
     "prompts": ("textgrad", "EvoAgentX"),
     "code": ("openevolve", "self_improving_coding_agent", "intercode"),
-    "skills": ("ultron", "voyager", "evolver", "a-evolve"),
-    "harness_weights": ("sia", "ultron"),
+    "skills": ("ultron", "voyager", "evolver", "a-evolve", "superpowers"),
+    "harness_weights": ("sia", "ultron", "ouroboros"),
     "policy_weights": ("deep-neuroevolution", "ray", "DroneSwarmGPT"),
 }
 
@@ -32,6 +34,7 @@ class EvolutionPlan:
     gate_allowed: bool
     gate_reason: str
     crystallized_skill: str | None
+    inspected_assets: dict[str, Any] = field(default_factory=dict)
 
 
 class EvolutionEngine:
@@ -50,12 +53,22 @@ class EvolutionEngine:
         self.workspace = workspace
         self.memory_hub = memory_hub
         self.gate = gate
+        self.aio_inspector = AllInOneAssetInspector()
+        self.kratos_inspector = KratosAssetInspector(registry.project_root)
 
     def run_cycle(self, target: EvolutionTarget, dry_run: bool = True) -> EvolutionPlan:
         if target not in TARGET_BACKENDS:
             raise ValueError(f"Unsupported evolution target: {target}")
         repos = TARGET_BACKENDS[target]
-        populated = {name: self.registry.resolve(name).populated for name in repos}
+        populated: dict[str, bool] = {}
+        inspected_assets: dict[str, Any] = {}
+        for name in repos:
+            resolved = self.registry.resolve(name)
+            populated[name] = resolved.populated
+            if resolved.spec.group == "Kratos":
+                inspected_assets[name] = self.kratos_inspector.inspect(name, resolved.local_path)
+            else:
+                inspected_assets[name] = self.aio_inspector.inspect(name, resolved.local_path)
 
         action_name = "update_weights" if "weights" in target else "mutate_skill"
         decision = self.gate.evaluate(action_name, {"target": target, "dry_run": dry_run})
@@ -77,4 +90,5 @@ class EvolutionEngine:
             gate_allowed=decision.allowed,
             gate_reason=decision.reason,
             crystallized_skill=crystallized,
+            inspected_assets=inspected_assets,
         )

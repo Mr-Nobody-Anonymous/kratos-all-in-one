@@ -8,8 +8,10 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from ..c2 import PanopticonCOPParser
 from ..config import SystemConfig
 from ..evolution.engine import EvolutionEngine
+from ..knowledge import KnowledgeSeeder
 from ..memory.hub import CollectiveMemoryHub
 from ..registry import RepoRegistry
 from ..runtime.orchestrator import KratosOrchestrator
@@ -66,6 +68,19 @@ class KratosMCPServer:
                     "required": ["query"],
                 },
             },
+            {
+                "name": "kratos_build_cop",
+                "description": "Build a Common Operating Picture from Panopticon BLADE scenarios.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"scenario": {"type": "string", "default": "default_scenario"}},
+                },
+            },
+            {
+                "name": "kratos_bootstrap_knowledge",
+                "description": "Seed CollectiveMemoryHub & workspace from superpowers, voyager, ouroboros, and ultron repos.",
+                "inputSchema": {"type": "object", "properties": {}},
+            },
         ]
         return orchestrator_tools + self.tools.export_mcp_tools()
 
@@ -104,7 +119,9 @@ class KratosMCPServer:
         }
 
     def _call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        if name in {"kratos_plan_mission", "kratos_evolve_cycle", "kratos_recall_memory"}:
+        if name == "kratos_build_cop":
+            return PanopticonCOPParser().parse(self.registry.resolve("panopticon").local_path, scenario=str(args.get("scenario", "default_scenario")))
+        if name in {"kratos_plan_mission", "kratos_evolve_cycle", "kratos_recall_memory", "kratos_bootstrap_knowledge"}:
             ws = AgentWorkspace(self.root / self.config.workspace_dir)
             ws.ensure_layout()
             hub = CollectiveMemoryHub(ws.memory_dir / "collective.db", cache_limit=self.config.budget.max_memory_cache_items)
@@ -115,6 +132,8 @@ class KratosMCPServer:
                 if name == "kratos_evolve_cycle":
                     engine = EvolutionEngine(self.config.budget, self.registry, ws, hub, self.gate)
                     return asdict(engine.run_cycle(args.get("target", "skills"), dry_run=True))
+                if name == "kratos_bootstrap_knowledge":
+                    return KnowledgeSeeder(self.registry).seed(hub, ws)
                 return {"results": hub.recall(str(args["query"]), limit=int(args.get("limit", 5)))}
             finally:
                 hub.close()

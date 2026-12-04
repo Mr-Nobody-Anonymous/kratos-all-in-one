@@ -13,8 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..c2 import KratosAssetInspector
 from ..catalog import REPO_CATALOG, RepoSpec, catalog_by_tool
 from ..config import ResourceBudget
+from ..knowledge import AllInOneAssetInspector
 from ..registry import RepoRegistry
 from ..safety.hitl import HITLGate
 
@@ -45,6 +47,8 @@ class UnifiedToolRegistry:
         self.gate = gate
         self.budget = budget
         self._by_tool = catalog_by_tool()
+        self.kratos_inspector = KratosAssetInspector(registry.project_root)
+        self.aio_inspector = AllInOneAssetInspector()
 
     def list_tools(self) -> list[RepoSpec]:
         return list(REPO_CATALOG)
@@ -119,6 +123,12 @@ class UnifiedToolRegistry:
 
         resolved = self.registry.resolve(spec.name)
         verified, missing = self._inspect_modules(resolved.local_path, spec.source_modules)
+        assets = (
+            self.kratos_inspector.inspect(spec.name, resolved.local_path, params=params)
+            if spec.group == "Kratos"
+            else self.aio_inspector.inspect(spec.name, resolved.local_path, probe_network=(action == "probe"))
+        )
+        is_populated = resolved.populated or assets.get("source") == "git_head"
 
         if dry_run or action in {"inspect", "status", "list"}:
             gate_action = action
@@ -163,13 +173,14 @@ class UnifiedToolRegistry:
 
         payload: dict[str, Any] = {
             "action": action,
-            "source_mode": resolved.source_mode,
+            "source_mode": resolved.source_mode if resolved.populated else ("git_head" if is_populated else resolved.source_mode),
             "local_path": str(resolved.local_path) if resolved.local_path else None,
             "upstream_url": spec.upstream_url,
             "adapter_target": spec.adapter_target,
             "footprint": spec.footprint,
             "os_target": spec.os_target,
             "clamped_params": decision.clamped_params,
+            "assets": assets,
             "caveat": spec.caveat,
         }
         return ToolInvocationResult(
@@ -179,7 +190,7 @@ class UnifiedToolRegistry:
             plane=spec.plane,
             ok=True,
             dry_run=dry_run,
-            populated=resolved.populated,
+            populated=is_populated,
             verified_modules=verified,
             missing_modules=missing,
             entrypoint_hint=spec.entrypoint_hint,
